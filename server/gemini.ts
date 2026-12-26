@@ -510,7 +510,7 @@ export async function answerMatchQuestion(
         generation_config: { thinking_level: 'low' },
         store: false,
       }),
-      8000
+     20000
     );
     const text = interaction.output_text?.trim();
     if (text) {
