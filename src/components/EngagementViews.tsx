@@ -66,11 +66,16 @@ export function PredictionsView({
     }
   };
 
-  useEffect(() => {
-    if (sb && selectedOver < sb.nextPredictableOver) {
-      setSelectedOver(sb.nextPredictableOver);
-    }
-  }, [sb?.nextPredictableOver, selectedOver, sb]);
+ useEffect(() => {
+  if (!sb) return;
+
+  const firstOver = sb.nextPredictableOver;
+  const lastOver = Math.min(match?.totalOvers ?? firstOver, firstOver + 3);
+
+  if (selectedOver < firstOver || selectedOver > lastOver) {
+    setSelectedOver(firstOver);
+  }
+}, [sb?.nextPredictableOver, match?.totalOvers, selectedOver]);
 
   const overOptions = [];
   if (match && sb) {
