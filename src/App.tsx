@@ -479,21 +479,24 @@ export default function App() {
           )}
 
           {screen === 'dashboard' && (
-            <LiveDashboardView
-              match={match}
-              balls={balls}
-              leaderboard={leaderboard}
-              chatMessages={chatMessages}
-              summaries={summaries}
-              myPredictions={myPredictions}
-              wsStatus={socket.status}
-              lastSeq={socket.lastSeq}
-              replayCount={socket.replayCount}
-              connectedClients={socket.connectedClients}
-              onReconnect={socket.reconnect}
-              onNavigate={navigate}
-            />
-          )}
+  <LiveDashboardView
+    match={match}
+    balls={balls}
+    leaderboard={leaderboard}
+    chatMessages={chatMessages}
+    summaries={summaries}
+    myPredictions={myPredictions}
+    wsStatus={socket.status}
+    lastSeq={socket.lastSeq}
+    replayCount={socket.replayCount}
+    connectedClients={socket.connectedClients}
+    poll={poll}
+    user={user}
+    onPollUpdated={setPoll}
+    onReconnect={socket.reconnect}
+    onNavigate={navigate}
+  />
+)}
 
           {screen === 'commentary' && (
             <CommentaryView match={match} balls={balls} onRefresh={() => void handleManualSync()} />

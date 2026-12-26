@@ -8,9 +8,18 @@ import type {
   MatchInfo,
   PredictionRecord,
   ScreenId,
+  PollSummary,
+  PublicUser,
 } from '../types';
 import type { WsStatus } from '../hooks/useMatchSocket';
-import { formatBallBadgeClass, formatBallBadgeLabel, formatRelativeTime } from '../lib/api';
+import {
+  apiRequest,
+  ApiError,
+  formatBallBadgeClass,
+  formatBallBadgeLabel,
+  formatRelativeTime,
+} from '../lib/api';
+
 
 interface LiveDashboardProps {
   match: MatchInfo | null;
@@ -23,6 +32,9 @@ interface LiveDashboardProps {
   lastSeq: number;
   replayCount: number;
   connectedClients: number;
+  poll: PollSummary | null;
+  user: PublicUser | null;
+  onPollUpdated: (poll: PollSummary) => void;
   onReconnect: () => void;
   onNavigate: (screen: ScreenId) => void;
 }
@@ -38,12 +50,40 @@ export function LiveDashboardView({
   lastSeq,
   replayCount,
   connectedClients,
+  poll,
+  user,
+  onPollUpdated,
   onReconnect,
   onNavigate,
 }: LiveDashboardProps) {
   const sb = match?.scoreboard;
   const activeInn = sb ? (sb.currentInnings === 2 ? sb.innings2 : sb.innings1) : null;
   const [scorecardTab, setScorecardTab] = useState<'inn1' | 'inn2' | 'overs'>('inn1');
+  const [pollBusy, setPollBusy] = useState(false);
+const [pollError, setPollError] = useState<string | null>(null);
+
+const handleVote = async (optionId: string) => {
+  if (!user) {
+    onNavigate('login');
+    return;
+  }
+
+  setPollBusy(true);
+  setPollError(null);
+
+  try {
+    const res = await apiRequest<{ poll: PollSummary }>('/api/matches/demo/poll/vote', {
+      method: 'POST',
+      body: { option: optionId },
+    });
+
+    onPollUpdated(res.poll);
+  } catch (err) {
+    setPollError(err instanceof ApiError ? err.message : 'Unable to record your vote.');
+  } finally {
+    setPollBusy(false);
+  }
+};
   const latestBalls = useMemo(() => [...balls].sort((a, b) => b.seq - a.seq).slice(0, 6), [balls]);
   const nextOverPick = myPredictions.find(
     (p) => sb && p.round === sb.round && p.innings === sb.currentInnings && p.over === sb.nextPredictableOver
@@ -391,6 +431,57 @@ export function LiveDashboardView({
               </div>
             )}
           </div>
+          {/* Live Fan Poll */}
+{poll && (
+  <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+    <div>
+      <h2 className="text-sm font-semibold text-[#0F172A]">{poll.question}</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        {poll.totalVotes} votes cast
+      </p>
+    </div>
+
+    {pollError && (
+      <p role="alert" className="text-xs text-red-600">{pollError}</p>
+    )}
+
+    {poll.options.map((opt) => {
+      const selected = poll.userVote === opt.id;
+
+      return (
+        <button
+          key={opt.id}
+          type="button"
+          disabled={pollBusy}
+          onClick={() => void handleVote(opt.id)}
+          className={`relative w-full overflow-hidden rounded-lg border px-3 py-3 text-left ${
+            selected ? 'border-green-500' : 'border-slate-200'
+          } disabled:opacity-70`}
+        >
+          <div
+            className="absolute inset-y-0 left-0 bg-emerald-100/70"
+            style={{ width: `${opt.percentage}%` }}
+          />
+          <div className="relative flex justify-between gap-2 text-xs">
+            <span className="font-medium">
+              {opt.label} {selected ? '(Your vote)' : ''}
+            </span>
+            <span className="font-mono">{opt.percentage}% · {opt.votes}</span>
+          </div>
+        </button>
+      );
+    })}
+
+    {!user && (
+      <button
+        onClick={() => onNavigate('login')}
+        className="text-xs font-semibold text-green-700"
+      >
+        Sign in to vote
+      </button>
+    )}
+  </div>
+)}
 
           {/* Over-by-over summary */}
           {activeInn && activeInn.overSummaries.length > 0 && (
