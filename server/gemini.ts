@@ -522,9 +522,17 @@ export async function answerMatchQuestion(
       grounded: true,
       source: 'fallback',
     };
-  } catch (err: any) {
+    } catch (err: any) {
     recordGeminiError(err);
-    console.warn('[Gemini Ask] Falling back to factual summary:', err?.message ?? err);
+
+    console.error('[Gemini Ask] ERROR DETAILS:', {
+      message: err?.message,
+      status: err?.status,
+      code: err?.code,
+      name: err?.name,
+      details: err?.details,
+    });
+
     return {
       answer: answerQuestionFallback(question, match, scoreboard),
       grounded: true,
@@ -532,7 +540,6 @@ export async function answerMatchQuestion(
     };
   }
 }
-
 export async function generateInningsSummary(
   match: MatchRecord,
   inningsBoard: InningsScoreboard
