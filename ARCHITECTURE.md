@@ -79,3 +79,10 @@ A classic real-time bug occurs when a ball arrives between the DB query for miss
   2. Horizontally autoscale stateless Express/WS fanout nodes behind a WebSocket-capable load balancer (Cloud Run / ALB / NGINX with sticky/L4 upgrade).
   3. Serve initial history snapshots from a short-TTL Redis cache or read replicas so cold reconnect storms do not hit primary storage.
   4. Partition match rooms by channel and batch non-critical updates (presence counts, commentary enrichments).
+## Technical Trade-offs
+
+1. **WebSockets:** Used for real-time match updates instead of repeated HTTP polling, improving update responsiveness.
+2. **MongoDB:** Provides flexible document storage for users, matches, predictions, and application data.
+3. **Rule-Based Commentary:** Provides fallback commentary when Gemini AI services are unavailable.
+4. **AI Integration:** Google Gemini enhances match insights, while API usage is controlled to manage service limits.
+5. **Deployment:** Render provides application hosting, with the consideration that free services may sleep during periods of inactivity.
