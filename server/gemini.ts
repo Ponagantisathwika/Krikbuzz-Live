@@ -521,8 +521,8 @@ export async function answerMatchQuestion(
       answer: answerQuestionFallback(question, match, scoreboard),
       grounded: true,
       source: 'fallback',
-    };
-    } catch (err: any) {
+       };
+  } catch (err: any) {
     recordGeminiError(err);
 
     console.error('[Gemini Ask] ERROR DETAILS:', {
